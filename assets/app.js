@@ -33,14 +33,26 @@ function mount(){
  // video's
  $$('[data-video]').forEach(v=>on(v,'click',()=>{const d=document.createElement('div');d.className='vid';const f=document.createElement('iframe');f.src='https://www.tiktok.com/player/v1/'+v.dataset.video+'?autoplay=1&rel=0';f.allow='autoplay; fullscreen';f.title=v.getAttribute('aria-label');d.append(f);v.replaceWith(d)}));
  // formulieren naar WhatsApp
- $$('form[data-wa]').forEach(F=>{const el=F.elements,err=$('.err',F);const t=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date());el.date.min=t;
+ $$('form[data-wa]').forEach(F=>{const el=F.elements,err=$('.err',F);const t=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date());const hrs=d=>B[el.b.value].h[new Date(d+'T12:00').getDay()];
+  // na het laatste tijdvak van vandaag begint de kalender bij morgen
+  const last=n.m>=hrs(t)[1]*60-30,d2=new Date(t+'T12:00');d2.setDate(d2.getDate()+1);el.date.min=last?new Intl.DateTimeFormat('en-CA').format(d2):t;
+  // melding onder het veld zelf
+  const fail=(f,m)=>{f.setAttribute('aria-invalid','true');f.setAttribute('aria-describedby',err.id);f.closest('label').append(err);err.textContent=m};
+  const show=f=>{f.focus({preventScroll:true});f.closest('label').scrollIntoView({block:'center',behavior:still?'auto':'smooth'})};
+  // alleen tijden waarop de vestiging die dag open is
+  const slots=()=>{const d=el.date.value,s=el.time,v=s.value;if(!d||!el.date.checkValidity())return;const [a,z]=hrs(d),N=now(),O=[];for(let m=a*60;m<z*60;m+=30)if(d!==t||m>N.m)O.push(String(m/60|0).padStart(2,'0')+':'+(m%60?'30':'00'));
+   s.replaceChildren(...O.map(x=>new Option(x,x)));if(!v||O.includes(v)){if(v)s.value=v;else{s.prepend(new Option('–',''));s.value=''}return}
+   s.prepend(new Option('–',''));s.value='';const [h,m]=v.split(':'),q=h*60+ +m;fail(s,q>=a*60&&q<z*60?U.timeGone:U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z))))};
+  on(el.date,'change',slots);
   $$('[name=pack][data-n]',F).forEach(r=>on(r,'change',()=>el.n.value=r.dataset.n));
   // verwachting: vrijblijvend, geen minimum of maximum
   const pl=$('.plan',F);if(pl){const bx=$$('.pset input',pl),pk=$('.picked',pl),q=$('input[type=search]',pl),dr=()=>{pk.replaceChildren(...bx.filter(x=>x.checked).map(x=>{const u=document.createElement('button');u.type='button';u.textContent=x.value;u.onclick=()=>{x.checked=false;dr()};return u}))};bx.forEach(x=>on(x,'change',dr));dr();on(q,'keydown',e=>{if(e.key==='Enter')e.preventDefault()});on(q,'input',()=>{const s=q.value.trim().toLowerCase();$$('.pset label',pl).forEach(l=>l.hidden=!!s&&!l.dataset.n.includes(s))})}
-  on(F,'input',e=>{e.target.removeAttribute('aria-invalid');err.textContent=''});
-  on(F,'submit',e=>{e.preventDefault();const bad=[...el].find(x=>x.willValidate&&!x.checkValidity());if(bad){bad.setAttribute('aria-invalid','true');err.textContent=bad.dataset.l+': '+(bad.validity.valueMissing?U.required:bad.validationMessage);bad.focus();return}
-   const x=B[el.b.value],[a,z]=x.h[new Date(el.date.value+'T12:00').getDay()],[h,m]=el.time.value.split(':');const mm=h*60+ +m;if(mm<a*60||mm>=z*60){el.time.setAttribute('aria-invalid','true');err.textContent=U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z)));el.time.focus();return}
+  on(F,'input',e=>{$$('[aria-invalid]',F).forEach(x=>{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')});err.textContent=''});
+  on(F,'submit',e=>{e.preventDefault();const bad=[...el].find(x=>x.willValidate&&!x.checkValidity());if(bad){fail(bad,bad.dataset.l+': '+(bad.validity.valueMissing?U.required:bad.validationMessage));show(bad);return}
+   const x=B[el.b.value],[a,z]=x.h[new Date(el.date.value+'T12:00').getDay()],[h,m]=el.time.value.split(':');const mm=h*60+ +m;if(mm<a*60||mm>=z*60){fail(el.time,U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z))));show(el.time);return}
    const L=[F.dataset.wa];[...el].forEach(i=>{if(!i.name||!i.dataset.l||!i.value||(i.type==='radio'&&!i.checked))return;L.push(i.dataset.l+': '+(i.name==='b'?x.n:i.value))});const pw=pl?$$('.pset :checked',pl).map(x=>x.value):[];if(pw.length)L.push(pl.dataset.plan+': '+pw.join(', '));window.open('https://wa.me/'+x.wa+'?text='+encodeURIComponent(L.join('\n')),'_blank','noopener')})});
+ // vaste bestelbalk op telefoons: weg zodra de gewone knop in beeld is
+ const bb=$('[data-buybar]'),by=$('.buy .btn');if(bb&&by&&window.IntersectionObserver){const o=new IntersectionObserver(es=>bb.classList.toggle('off',es[es.length-1].isIntersecting),{rootMargin:'0px 0px -90px'});o.observe(by);off.push(()=>o.disconnect())}
  menu($,$$,on);
  const mt=$('[data-motion]');if(mt){const lab=()=>mt.textContent=still?mt.dataset.on:mt.dataset.off;lab();on(mt,'click',()=>{still=!still;document.documentElement.classList.toggle('still',still);try{localStorage.motion=still?'off':'on'}catch(e){}const y=scrollY;mount();scrollTo({top:y,behavior:'instant'})})}
  plates($,$$,on);
