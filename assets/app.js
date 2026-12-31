@@ -12,6 +12,11 @@ function mount(){
  $$('tr[data-day]').forEach(r=>r.classList.toggle('today',+r.dataset.day===n.d));
  // mobiel menu
  const bg=$('.burger');b.classList.remove('nav-open');if(bg)on(bg,'click',()=>{const o=b.classList.toggle('nav-open');bg.setAttribute('aria-expanded',o)});on(document,'keydown',e=>{if(bg&&e.key==='Escape'&&b.classList.contains('nav-open')){b.classList.remove('nav-open');bg.setAttribute('aria-expanded',false);bg.focus()}});
+ // kop: doorzichtig, weg bij omlaag scrollen, terug bij omhoog
+ let ly=scrollY;const hd=()=>{const y=Math.max(0,scrollY);b.classList.toggle('scrolled',y>30);if(y<90)b.classList.remove('nav-up');else if(Math.abs(y-ly)>6){const up=y>ly;b.classList.toggle('nav-up',up);if(up&&lg)lg.open=false}if(Math.abs(y-ly)>6)ly=y};
+ const lg=$('.langs');on(window,'scroll',hd,{passive:true});hd();if(lg){on(document,'click',e=>{if(!lg.contains(e.target))lg.open=false});on(document,'keydown',e=>{if(e.key==='Escape'&&lg.open){lg.open=false;$('summary',lg).focus()}})}
+ // bewegende achtergrond: laadt en speelt alleen in beeld
+ const fm=$$('[data-film]');if(fm.length&&!still&&!window.__single&&!(navigator.connection&&navigator.connection.saveData)&&window.IntersectionObserver){const o=new IntersectionObserver(es=>es.forEach(({target:v,isIntersecting:i})=>{if(i){if(!v.src)v.src=v.dataset.film;v.muted=true;const p=v.play();if(p)p.catch(()=>{})}else v.pause()}));fm.forEach(v=>o.observe(v));off.push(()=>{o.disconnect();fm.forEach(v=>v.pause())})}
  // kantelen met de muis
  if(!still)$$('[data-tilt]').forEach(el=>{on(el,'pointermove',e=>{if(e.pointerType==='touch')return;const p=($('.plate,.dplate',el)||el).getBoundingClientRect(),c=v=>Math.max(-1,Math.min(1,v));el.style.setProperty('--tx',c((e.clientX-p.left)/p.width*2-1).toFixed(3));el.style.setProperty('--ty',c((e.clientY-p.top)/p.height*2-1).toFixed(3))});on(el,'pointerleave',()=>{el.style.setProperty('--tx',0);el.style.setProperty('--ty',0)})});
  // openingsscherm van de vestiging: drie borden wisselen elkaar af tot de bezoeker zelf kiest
@@ -19,7 +24,7 @@ function mount(){
  // gerechtpagina: vegen of pijltjestoetsen naar het volgende bord
  const ds=$('[data-swipe]');if(ds){const mv=d=>{const a=$('.pn2 a[rel='+(d>0?'next':'prev')+']');if(a)go(a.getAttribute('href'))};swipe(ds,mv);on(document,'keydown',e=>{if(e.target.closest('input,select,textarea,dialog')||e.altKey||e.ctrlKey||e.metaKey)return;const r=document.documentElement.dir==='rtl'?-1:1;if(e.key==='ArrowRight')mv(r);if(e.key==='ArrowLeft')mv(-r)})}
  function swipe(el,fn){let x,y;on(el,'touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});on(el,'touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)fn((dx<0?1:-1)*(document.documentElement.dir==='rtl'?-1:1))},{passive:true})}
- $$('[data-zoom]').forEach(z=>on(z,'click',()=>{const d=document.createElement('dialog'),i=$('img',z).cloneNode();i.loading='eager';d.className='zoom';d.append(i);b.append(d);d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()}));
+ const Z=$$('[data-zoom]');Z.forEach((z,k)=>on(z,'click',()=>{const d=document.createElement('dialog'),i=new Image(),c=document.createElement('output');const set=n=>{k=(n+Z.length)%Z.length;const s=$('img',Z[k]);i.src=s.dataset.full||s.src;i.alt=s.alt;c.textContent=(k+1)+' / '+Z.length};d.className='zoom';d.append(i,c);[-1,1].forEach(s=>{const q=document.createElement('button');q.dataset.d=s;q.setAttribute('aria-label',s<0?'←':'→');q.onclick=e=>{e.stopPropagation();set(k+s)};d.append(q)});b.append(d);set(k);d.onkeydown=e=>{if(e.key==='ArrowRight')set(k+1);if(e.key==='ArrowLeft')set(k-1)};d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()}));
  // de deur gaat open, daarna pas naar de vestiging
  $$('[data-door]').forEach(a=>on(a,'click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||still)return;e.preventDefault();e.stopPropagation();const g=$('.gate');a.classList.add('go');g.classList.add('enter');setTimeout(()=>go(a.getAttribute('href')),620)}));
  on(window,'pageshow',()=>{const g=$('.gate');if(g){g.classList.remove('enter');$$('.go').forEach(x=>x.classList.remove('go'))}});
@@ -30,10 +35,12 @@ function mount(){
  // formulieren naar WhatsApp
  $$('form[data-wa]').forEach(F=>{const el=F.elements,err=$('.err',F);const t=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date());el.date.min=t;
   $$('[name=pack][data-n]',F).forEach(r=>on(r,'change',()=>el.n.value=r.dataset.n));
+  // verwachting: vrijblijvend, geen minimum of maximum
+  const pl=$('.plan',F);if(pl){const bx=$$('.pset input',pl),pk=$('.picked',pl),q=$('input[type=search]',pl),dr=()=>{pk.replaceChildren(...bx.filter(x=>x.checked).map(x=>{const u=document.createElement('button');u.type='button';u.textContent=x.value;u.onclick=()=>{x.checked=false;dr()};return u}))};bx.forEach(x=>on(x,'change',dr));dr();on(q,'keydown',e=>{if(e.key==='Enter')e.preventDefault()});on(q,'input',()=>{const s=q.value.trim().toLowerCase();$$('.pset label',pl).forEach(l=>l.hidden=!!s&&!l.dataset.n.includes(s))})}
   on(F,'input',e=>{e.target.removeAttribute('aria-invalid');err.textContent=''});
   on(F,'submit',e=>{e.preventDefault();const bad=[...el].find(x=>x.willValidate&&!x.checkValidity());if(bad){bad.setAttribute('aria-invalid','true');err.textContent=bad.dataset.l+': '+(bad.validity.valueMissing?U.required:bad.validationMessage);bad.focus();return}
    const x=B[el.b.value],[a,z]=x.h[new Date(el.date.value+'T12:00').getDay()],[h,m]=el.time.value.split(':');const mm=h*60+ +m;if(mm<a*60||mm>=z*60){el.time.setAttribute('aria-invalid','true');err.textContent=U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z)));el.time.focus();return}
-   const L=[F.dataset.wa];[...el].forEach(i=>{if(!i.name||!i.dataset.l||!i.value||(i.type==='radio'&&!i.checked))return;L.push(i.dataset.l+': '+(i.name==='b'?x.n:i.value))});window.open('https://wa.me/'+x.wa+'?text='+encodeURIComponent(L.join('\n')),'_blank','noopener')})});
+   const L=[F.dataset.wa];[...el].forEach(i=>{if(!i.name||!i.dataset.l||!i.value||(i.type==='radio'&&!i.checked))return;L.push(i.dataset.l+': '+(i.name==='b'?x.n:i.value))});const pw=pl?$$('.pset :checked',pl).map(x=>x.value):[];if(pw.length)L.push(pl.dataset.plan+': '+pw.join(', '));window.open('https://wa.me/'+x.wa+'?text='+encodeURIComponent(L.join('\n')),'_blank','noopener')})});
  menu($,$$,on);
  const mt=$('[data-motion]');if(mt){const lab=()=>mt.textContent=still?mt.dataset.on:mt.dataset.off;lab();on(mt,'click',()=>{still=!still;document.documentElement.classList.toggle('still',still);try{localStorage.motion=still?'off':'on'}catch(e){}const y=scrollY;mount();scrollTo({top:y,behavior:'instant'})})}
  plates($,$$,on);
