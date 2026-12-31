@@ -51,8 +51,6 @@ function mount(){
   on(F,'submit',e=>{e.preventDefault();const bad=[...el].find(x=>x.willValidate&&!x.checkValidity());if(bad){fail(bad,bad.dataset.l+': '+(bad.validity.valueMissing?U.required:bad.validationMessage));show(bad);return}
    const x=B[el.b.value],[a,z]=x.h[new Date(el.date.value+'T12:00').getDay()],[h,m]=el.time.value.split(':');const mm=h*60+ +m;if(mm<a*60||mm>=z*60){fail(el.time,U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z))));show(el.time);return}
    const L=[F.dataset.wa];[...el].forEach(i=>{if(!i.name||!i.dataset.l||!i.value||(i.type==='radio'&&!i.checked))return;L.push(i.dataset.l+': '+(i.name==='b'?x.n:i.value))});const pw=pl?$$('.pset :checked',pl).map(x=>x.value):[];if(pw.length)L.push(pl.dataset.plan+': '+pw.join(', '));window.open('https://wa.me/'+x.wa+'?text='+encodeURIComponent(L.join('\n')),'_blank','noopener')})});
- // vaste bestelbalk op telefoons: weg zodra de gewone knop in beeld is
- const bb=$('[data-buybar]'),by=$('.buy .btn');if(bb&&by&&window.IntersectionObserver){const o=new IntersectionObserver(es=>bb.classList.toggle('off',es[es.length-1].isIntersecting),{rootMargin:'0px 0px -90px'});o.observe(by);off.push(()=>o.disconnect())}
  menu($,$$,on);
  const mt=$('[data-motion]');if(mt){const lab=()=>mt.textContent=still?mt.dataset.on:mt.dataset.off;lab();on(mt,'click',()=>{still=!still;document.documentElement.classList.toggle('still',still);try{localStorage.motion=still?'off':'on'}catch(e){}const y=scrollY;mount();scrollTo({top:y,behavior:'instant'})})}
  plates($,$$,on);
