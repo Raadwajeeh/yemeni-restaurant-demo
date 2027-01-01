@@ -33,7 +33,7 @@ function mount(){
  // video's
  $$('[data-video]').forEach(v=>on(v,'click',()=>{const d=document.createElement('div');d.className='vid';const f=document.createElement('iframe');f.src='https://www.tiktok.com/player/v1/'+v.dataset.video+'?autoplay=1&rel=0';f.allow='autoplay; fullscreen';f.title=v.getAttribute('aria-label');d.append(f);v.replaceWith(d)}));
  // formulieren naar WhatsApp
- $$('form[data-wa]').forEach(F=>{const el=F.elements,err=$('.err',F);const t=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date());const hrs=d=>B[el.b.value].h[new Date(d+'T12:00').getDay()];
+ $$('form[data-wa]').forEach(F=>{const el=F.elements,err=$('.err',F);const t=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date());const hrs=d=>{const w=new Date(d+'T12:00').getDay();if(B[el.b.value])return B[el.b.value].h[w];const H=Object.values(B).map(x=>x.h[w]);return[Math.min(...H.map(x=>x[0])),Math.max(...H.map(x=>x[1]))]};
   // na het laatste tijdvak van vandaag begint de kalender bij morgen
   const last=n.m>=hrs(t)[1]*60-30,d2=new Date(t+'T12:00');d2.setDate(d2.getDate()+1);el.date.min=last?new Intl.DateTimeFormat('en-CA').format(d2):t;
   // melding onder het veld zelf
@@ -43,7 +43,7 @@ function mount(){
   const slots=()=>{const d=el.date.value,s=el.time,v=s.value;if(!d||!el.date.checkValidity())return;const [a,z]=hrs(d),N=now(),O=[];for(let m=a*60;m<z*60;m+=30)if(d!==t||m>N.m)O.push(String(m/60|0).padStart(2,'0')+':'+(m%60?'30':'00'));
    s.replaceChildren(...O.map(x=>new Option(x,x)));if(!v||O.includes(v)){if(v)s.value=v;else{s.prepend(new Option('–',''));s.value=''}return}
    s.prepend(new Option('–',''));s.value='';const [h,m]=v.split(':'),q=h*60+ +m;fail(s,q>=a*60&&q<z*60?U.timeGone:U.closedAt.replace('{a}',ltr(hm(a))).replace('{b}',ltr(hm(z))))};
-  on(el.date,'change',slots);
+  on(el.date,'change',slots);on(el.b,'change',slots);
   $$('[name=pack][data-n]',F).forEach(r=>on(r,'change',()=>el.n.value=r.dataset.n));
   // verwachting: vrijblijvend, geen minimum of maximum
   const pl=$('.plan',F);if(pl){const bx=$$('.pset input',pl),pk=$('.picked',pl),q=$('input[type=search]',pl),dr=()=>{pk.replaceChildren(...bx.filter(x=>x.checked).map(x=>{const u=document.createElement('button');u.type='button';u.textContent=x.value;u.onclick=()=>{x.checked=false;dr()};return u}))};bx.forEach(x=>on(x,'change',dr));dr();on(q,'keydown',e=>{if(e.key==='Enter')e.preventDefault()});on(q,'input',()=>{const s=q.value.trim().toLowerCase();$$('.pset label',pl).forEach(l=>l.hidden=!!s&&!l.dataset.n.includes(s))})}
